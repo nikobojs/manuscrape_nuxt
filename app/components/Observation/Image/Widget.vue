@@ -258,7 +258,7 @@ async function onFilePicked(
         }),
       );
       // Navigate to edit page
-      const electronParam = "?electron=1";
+      const electronParam = `?electron=1&projectFieldId=${projectFieldId}`;
       navigateTo(
         `/projects/${props.project.id}/observations/${props.observation.id}/edit-image-new${electronParam}`,
       );
