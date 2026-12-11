@@ -41,7 +41,7 @@
     </div>
     <div
       class="grid grid-cols-1 gap-6 mt-6"
-      v-if="isOwner || project.contributorsCanReadAllObservations"
+      v-if="isOwner || project.contributorsCanExport"
     >
       <div>
         <ProjectExportWidget :project="project" />
