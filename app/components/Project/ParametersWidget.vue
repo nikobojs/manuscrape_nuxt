@@ -308,9 +308,9 @@ function generateParameterSettings(
     });
   }
 
-  // add modify name option
+  // add modify label option
   settings.push({
-    label: "Modify name",
+    label: "Modify label",
     icon: "i-mdi-pencil-outline",
     onClick: () => {
       selectedParameter.value = field;

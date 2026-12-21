@@ -24,19 +24,21 @@
       <UCard class="sm:min-w-md max-w-lg w-full" v-if="project">
         <form @submit.prevent="saveSwitches" class="grid grid-cols-1 gap-y-3">
           <div class="flex justify-between items-baseline">
-            <label for="project-id" class="whitespace-nowrap"
+            <label for="project-id" class="grow whitespace-nowrap"
               >Project name:</label
             >
-            <InputImportant
-              :loading="loading"
-              :disabled="!isOwner"
-              :value="projectName || ''"
-              @edit="
-                (name: string) => {
-                  saveName(name);
-                }
-              "
-            />
+            <div class="shrink">
+              <InputImportant
+                :loading="loading"
+                :disabled="!isOwner"
+                :value="projectName || ''"
+                @edit="
+                  (name: string) => {
+                    saveName(name);
+                  }
+                "
+              />
+            </div>
           </div>
           <div class="flex justify-between items-baseline">
             <label>Author can delock observations:</label>

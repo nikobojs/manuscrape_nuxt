@@ -1,21 +1,30 @@
 <template>
-  <div class="flex gap-x-2 items-center">
-    <div>
-      <div v-if="editing">
+  <div
+    class="flex w-full gap-x-1 items-start"
+    :class="{ 'flex-row-reverse': buttonPlacement === 'left' }"
+  >
+    <div class="w-full">
+      <div v-if="editing" class="w-full">
         <UInput
+          class="w-full"
           v-model="draftValue"
           :placeholder="placeholder || 'Insert value'"
           @keydown.enter="save"
         />
       </div>
-      <div v-else>
-        <span>{{ value }}</span>
+      <div v-else class="w-full">
+        <div
+          class="wrap-break-word max-w-full whitespace-break-spaces py-1.5 text-sm"
+        >
+          {{ value }}
+          <span v-if="required" class="text-red-500">*</span>
+        </div>
       </div>
     </div>
     <div>
       <UButton
         variant="ghost"
-        class="h-8 w-8 p-1 flex justify-center items-center rounded-full"
+        class="h-8 w-8 p-1 rounded-full flex items-center justify-center"
         square
         :disabled="disabled"
         :loading="loading"
@@ -43,7 +52,22 @@ const props = defineProps({
     required: false,
     default: false,
   },
+  buttonPlacement: {
+    type: String as PropType<"left" | "right">,
+    required: false,
+    default: "right",
+  },
   loading: {
+    type: Boolean,
+    required: false,
+    default: false,
+  },
+  required: {
+    type: Boolean,
+    required: false,
+    default: false,
+  },
+  fullWidth: {
     type: Boolean,
     required: false,
     default: false,

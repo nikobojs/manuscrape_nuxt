@@ -5,63 +5,45 @@
       :data="fields"
       :columns="fieldColumns"
       :ui="{
-        th: 'px-3 py-2.5',
-        td: 'px-3 py-2.5 text-xs',
+        th: 'px-3 py-2.5 text-sm',
+        td: 'px-3 py-2.5 text-sm',
       }"
     >
-      <!-- Cceate generic field group -->
-      <template #first-cell="{ row }">
-        <div class="flex items-center justify-end relative text-lg">
-          <div class="absolute left-2 flex items-center gap-x-2">
-            <UIcon
-              name="i-mdi-trash-outline"
-              class="cursor-pointer text-red-500"
-              @click="() => removeParameter(row.original)"
+      <template #label-cell="{ row }">
+        <!-- Label column -->
+        <div class="flex grow gap-x-2 -my-1.5 items-center w-full relative">
+          <div class="block relative w-full">
+            <InputImportant
+              :value="row.original.label || '-'"
+              :required="!!row.original.required"
+              button-placement="left"
+              @edit="
+                (newName: string) => {
+                  const oldName = row.original.label;
+                  if (oldName !== newName) {
+                    editParameterName(oldName, newName);
+                  }
+                }
+              "
             />
           </div>
         </div>
       </template>
-      <template #label-cell="{ row }">
-        <!-- Label column -->
-        <div class="flex gap-x-2 items-center w-[257px] relative">
-          <UTooltip>
-            <!-- Tool tip-->
-            <template #content>
-              <div>
-                <p class="max-w-xs break-words whitespace-normal">
-                  {{ row.original.label }}
-                </p>
-              </div>
-            </template>
-            <div class="block relative">
-            <InputImportant
-              :value="row.original.label || '-'"
-              @edit="(newName: string) => {
-                const oldName = row.original.label;
-                if (oldName !== newName) {
-                  editParameterName(oldName, newName);
-                }
-              }"
-            />
-            </div>
-            <span
-              v-if="row.original.required"
-              class="text-red-500 text-sm ml-1 inline-block"
-              >*</span
-            >
-          </UTooltip>
-        </div>
-      </template>
       <template #field-cell="{ row }">
-        <div class="flex gap-2">
-          <UBadge size="xs" color="info" variant="outline">
-            {{ getFieldLabel(row.original.type) }}
-          </UBadge>
+        <div class="h-full">
+          <div class="flex items-start justify-end relative">
+            <UBadge size="md" color="info" variant="outline">
+              {{ getFieldLabel(row.original.type) }}
+            </UBadge>
+          </div>
         </div>
       </template>
       <template #last-cell="{ row }">
-        <div class="flex items-center justify-end relative">
-          <UDropdownMenu :items="getFieldMenu(row.original)" class="right-0 relative">
+        <div class="flex items-start justify-end relative">
+          <UDropdownMenu
+            :items="getFieldMenu(row.original)"
+            class="right-0 relative"
+          >
             <UButton
               icon="i-mdi-dots-vertical"
               variant="link"
@@ -98,22 +80,18 @@ const emit = defineEmits<{
 const fieldsCopy = computed(() => [...props.fields]);
 const fieldColumns: TableColumn<any>[] = [
   {
-    header: "",
-    accessorKey: "first",
-    meta: { class: { td: "px-0 flex items-center min-w-[26px]" } },
-  },
-  {
     header: "Label",
     accessorKey: "label",
   },
   {
     header: "Type",
     accessorKey: "field",
+    meta: { class: { td: "shrink", th: "text-right" } },
   },
   {
     header: "",
     accessorKey: "last",
-    meta: { class: { td: "min-w-[42px] flex justify-start" } },
+    meta: { class: { td: "min-w-[1px] w-6 pl-0" } },
   },
 ];
 function getFieldMenu(row: NewProjectField): DropdownMenuItem[][] {
