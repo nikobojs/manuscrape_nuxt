@@ -13,6 +13,7 @@ export default safeResponseHandler(async (event) => {
     observationId: true,
     filePath: true,
     isS3: true,
+    mimetype: true,
   });
 
   if (!file || file?.observationId !== observationId) {
@@ -31,6 +32,7 @@ export default safeResponseHandler(async (event) => {
 
   const fname = encodeURIComponent(file.originalName);
   const asciiSafe = toAsciiSafeFilename(file.originalName);
+  setHeader(event, "Content-Type", file.mimetype);
   setHeader(
     event,
     "Content-Disposition",
