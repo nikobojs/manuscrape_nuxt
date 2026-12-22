@@ -32,26 +32,43 @@ export default safeResponseHandler(async (event) => {
     });
   }
   const user = await getFullUserById(_user.id);
-  const createdProject = await createProject({
-    name: newProject.name,
-    authorId: user.id,
-  });
-  await createProjectAccess(
-    user.id,
-    createdProject.id,
-    getCollaboratorName(user),
-    "OWNER",
-  );
 
-  // get the updated fields to ensure indexes are ok
-  const updatedFields = await createProjectFields(
-    createdProject.id,
-    newProject.fields,
-  );
+  let createdProject;
+  try {
+    await db.transaction(async (tx) => {
+      createdProject = await createProject(tx, {
+        name: newProject.name,
+        description: newProject.description,
+        authorId: user.id,
+      });
 
-  // verify and update indexes if needed
-  await updateProjectFieldIndexes(updatedFields);
+      await createProjectAccess(
+        tx,
+        user.id,
+        createdProject.id,
+        getCollaboratorName(user),
+        "OWNER",
+      );
 
-  setResponseStatus(event, 201);
-  return createdProject;
+      // get the updated fields to ensure indexes are ok
+      const updatedFields = await createProjectFields(
+        tx,
+        createdProject.id,
+        newProject.fields,
+      );
+
+      // verify and update indexes if needed
+      await updateProjectFieldIndexes(tx, updatedFields);
+    });
+
+    setResponseStatus(event, 201);
+    return createdProject;
+  } catch (e) {
+    console.error(e);
+    reportError(e);
+    throw createError({
+      message: "Unable to create project",
+      statusCode: 500,
+    });
+  }
 });

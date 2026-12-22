@@ -131,10 +131,11 @@ export async function getObservations<
 }
 
 export function updateObservationData(
+  tx: Tx,
   observationId: number,
   data: Record<string, any>,
 ) {
-  return db
+  return tx
     .update(observations)
     .set({ data: data })
     .where(eq(observations.id, observationId));

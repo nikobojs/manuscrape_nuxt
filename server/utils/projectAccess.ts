@@ -1,7 +1,7 @@
 import { captureException } from "@sentry/node";
 import { and, eq } from "drizzle-orm";
 import { projectAccesses } from "~~/server/drizzle/schema";
-import { db } from "./drizzle";
+import { db, type Tx } from "./drizzle";
 
 export async function ensureProjectAccess(
   userId: number,
@@ -76,12 +76,13 @@ export async function patchProjectAccess(
 }
 
 export async function createProjectAccess(
+  tx: Tx,
   userId: number,
   projectId: number,
   nameInProject: string,
   role: ProjectRole,
 ) {
-  return db.insert(projectAccesses).values({
+  return tx.insert(projectAccesses).values({
     userId: userId,
     projectId: projectId,
     nameInProject: nameInProject,

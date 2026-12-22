@@ -14,3 +14,6 @@ if (process.env.VITEST === "true") {
 }
 const queryClient = postgres(url as string);
 export const db = drizzle({ client: queryClient, schema, connection: { url } });
+
+// a db transaction, used so utils can run inside or outside one
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

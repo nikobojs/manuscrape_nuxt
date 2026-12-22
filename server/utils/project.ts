@@ -10,7 +10,7 @@ import {
 } from "../drizzle/schema";
 import { getProjectFieldsByProjectIds } from "./projectFields";
 import { getDynamicFieldsByProjectIds } from "./dynamicFields";
-import { db } from "./drizzle";
+import { db, type Tx } from "./drizzle";
 
 type ProjectInsert = Awaited<typeof projects.$inferInsert>;
 
@@ -18,8 +18,8 @@ export type ProjectSelect = Partial<
   Record<keyof typeof projects.$inferSelect, boolean>
 >;
 
-export async function createProject(newProject: ProjectInsert) {
-  return db
+export async function createProject(tx: Tx, newProject: ProjectInsert) {
+  return tx
     .insert(projects)
     .values({
       ...newProject,

@@ -98,7 +98,7 @@ export default safeResponseHandler(async (event) => {
   });
 
   // ensure indexes are valid, and if not, then correct them
-  await updateProjectFieldIndexes(fields);
+  await db.transaction((tx) => updateProjectFieldIndexes(tx, fields));
 
   // return 204
   setResponseStatus(event, 204);

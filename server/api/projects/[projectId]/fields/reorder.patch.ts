@@ -16,15 +16,14 @@ export default safeResponseHandler(async (event) => {
   });
 
   // Create a map of fieldId to new index for quick lookup
-  const indexMap = new Map(fieldIndexes.map(f => [f.id, f.index]));
+  const indexMap = new Map(fieldIndexes.map((f) => [f.id, f.index]));
 
   // Update all fields in the project with their new indexes
-  const fieldsToUpdate = fields.map(field => ({
+  const fieldsToUpdate = fields.map((field) => ({
     id: field.id,
     index: indexMap.get(field.id) ?? field.index,
   }));
-
-  await updateProjectFieldIndexes(fieldsToUpdate);
+  await db.transaction((tx) => updateProjectFieldIndexes(tx, fieldsToUpdate));
 
   setResponseStatus(event, 204);
 });

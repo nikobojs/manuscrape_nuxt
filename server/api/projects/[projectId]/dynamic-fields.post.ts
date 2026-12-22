@@ -50,15 +50,17 @@ export default safeResponseHandler(async (event) => {
   requireAllowedMatch(fields[0]!, fields[1]!, field.operator);
 
   // create dynamic field
-  await createDynamicFields(projectId, [
-    {
-      field0Id: field.field0Id,
-      field1Id: field.field1Id,
-      label: field.label,
-      operator: field.operator,
-      projectId: projectId,
-    },
-  ]);
+  await db.transaction((tx) =>
+    createDynamicFields(tx, projectId, [
+      {
+        field0Id: field.field0Id,
+        field1Id: field.field1Id,
+        label: field.label,
+        operator: field.operator,
+        projectId: projectId,
+      },
+    ]),
+  );
 
   // return 201 Created
   setResponseStatus(event, 201);

@@ -69,24 +69,33 @@ export default safeResponseHandler(async (event) => {
     })
     .filter((u): u is { id: number; data: Record<string, any> } => u !== null);
 
-  // update related observations and delete field
-  await db.transaction(async (tx) => {
-    for (const o of dataUpdates) {
-      await updateObservationData(o.id, o.data);
-    }
+  try {
+    // update related observations and delete field
+    await db.transaction(async (tx) => {
+      for (const o of dataUpdates) {
+        await updateObservationData(tx, o.id, o.data);
+      }
 
-    await deleteProjectField(fieldId);
-  });
+      await deleteProjectField(tx, fieldId);
+    });
 
-  // get the updated fields to ensure indexes are ok
-  const updatedFields = await getProjectFieldsByProjectIds([projectId], {
-    id: true,
-    index: true,
-  });
+    // get the updated fields to ensure indexes are ok
+    const updatedFields = await getProjectFieldsByProjectIds([projectId], {
+      id: true,
+      index: true,
+    });
 
-  // verify and update indexes if needed
-  await updateProjectFieldIndexes(updatedFields);
+    // verify and update indexes if needed
+    await db.transaction((tx) => updateProjectFieldIndexes(tx, updatedFields));
 
-  setResponseStatus(event, 204);
-  return { success: true };
+    setResponseStatus(event, 204);
+    return { success: true };
+  } catch (e) {
+    reportError(e);
+    console.error(e);
+    throw createError({
+      message: "Unexpected error when deleting field",
+      statusCode: 500,
+    });
+  }
 });

@@ -2,10 +2,7 @@ import { asc, count, eq, inArray } from "drizzle-orm";
 import { observations, projectFields } from "../drizzle/schema";
 import { enforceCorrectIndexes } from "#shared/utils/observationFields";
 import { captureException } from "@sentry/node";
-import { db } from "./drizzle";
-
-// a db transaction, used so utils can run inside or outside one
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import { db, type Tx } from "./drizzle";
 
 type ProjectFieldSelect = Partial<
   Record<keyof typeof projectFields.$inferSelect, boolean>
@@ -15,6 +12,7 @@ type ProjectFieldPatch = Partial<
 >;
 
 export function createProjectFields(
+  tx: Tx,
   projectId: number,
   fields: {
     choices?: string[] | undefined;
@@ -33,35 +31,33 @@ export function createProjectFields(
     index: f.index,
   }));
 
-  return db.insert(projectFields).values(newProjectFields).returning({
+  return tx.insert(projectFields).values(newProjectFields).returning({
     id: projectFields.id,
     index: projectFields.index,
   });
 }
 
 export async function updateProjectFieldIndexes(
+  tx: Tx,
   fields: { index: number; id: number }[],
 ) {
   const sortedExisting = enforceCorrectIndexes(fields);
 
-  // update indexes for existing fields using transaction to avoid unique constraint
-  await db.transaction(async (tx) => {
-    // First, set all fields to unique temporary indexes to avoid conflicts
-    for (let i = 0; i < sortedExisting.length; i++) {
-      await tx
-        .update(projectFields)
-        .set({ index: -1000 - i }) // Use unique negative indexes
-        .where(eq(projectFields.id, sortedExisting[i]!.id));
-    }
+  // First, set all fields to unique temporary indexes to avoid conflicts
+  for (let i = 0; i < sortedExisting.length; i++) {
+    await tx
+      .update(projectFields)
+      .set({ index: -1000 - i }) // Use unique negative indexes
+      .where(eq(projectFields.id, sortedExisting[i]!.id));
+  }
 
-    // Then update all fields with their final indexes
-    for (const field of sortedExisting) {
-      await tx
-        .update(projectFields)
-        .set({ index: field.index })
-        .where(eq(projectFields.id, field.id));
-    }
-  });
+  // Then update all fields with their final indexes
+  for (const field of sortedExisting) {
+    await tx
+      .update(projectFields)
+      .set({ index: field.index })
+      .where(eq(projectFields.id, field.id));
+  }
 }
 
 export async function moveProjectField(
@@ -197,8 +193,8 @@ export async function getProjectFieldCountByProjectId(
   return res?.[0]?.count || 0;
 }
 
-export function deleteProjectField(fieldId: number) {
-  return db.delete(projectFields).where(eq(projectFields.id, fieldId));
+export function deleteProjectField(tx: Tx, fieldId: number) {
+  return tx.delete(projectFields).where(eq(projectFields.id, fieldId));
 }
 
 export function updateProjectField(

@@ -46,12 +46,24 @@ export default safeResponseHandler(async (event) => {
       });
     }
 
-    await createProjectAccess(
-      collaborator.id,
-      projectId,
-      getCollaboratorName(collaborator),
-      "INVITED",
-    );
+    try {
+      await db.transaction((tx) =>
+        createProjectAccess(
+          tx,
+          collaborator.id,
+          projectId,
+          getCollaboratorName(collaborator),
+          "INVITED",
+        ),
+      );
+    } catch (e) {
+      reportError(e);
+      console.error(e);
+      throw createError({
+        message: "Unexpected error when giving project access",
+        statusCode: 500,
+      });
+    }
 
     setResponseStatus(event, 202);
     return { success: true };
@@ -75,13 +87,22 @@ export default safeResponseHandler(async (event) => {
     }
 
     // create invitation
-    await createProjectInvitation(
-      parsed.email,
-      daysInFuture(7),
-      user.id,
-      projectId,
-      config.invitationSalt,
-    );
+    try {
+      await createProjectInvitation(
+        parsed.email,
+        daysInFuture(7),
+        user.id,
+        projectId,
+        config.invitationSalt,
+      );
+    } catch (e) {
+      reportError(e);
+      console.error(e);
+      throw createError({
+        message: "Unexpected error when creating project invitation",
+        statusCode: 500,
+      });
+    }
 
     setResponseStatus(event, 201);
 

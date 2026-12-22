@@ -2,7 +2,7 @@ import { captureException } from "@sentry/node";
 import yup from "yup";
 import { dynamicProjectFields, projectFields } from "../drizzle/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { db } from "./drizzle";
+import { db, type Tx } from "./drizzle";
 
 type DynamicFieldSelect = Partial<
   Record<keyof typeof dynamicProjectFields.$inferSelect, boolean>
@@ -171,6 +171,7 @@ export async function getDynamicFieldsByProjectIds<
 }
 
 export function createDynamicFields(
+  tx: Tx,
   projectId: number,
   fields: DynamicFieldInsert[],
 ) {
@@ -182,7 +183,7 @@ export function createDynamicFields(
     projectId: projectId,
   }));
 
-  return db.insert(dynamicProjectFields).values(newDynamicFields).returning({
+  return tx.insert(dynamicProjectFields).values(newDynamicFields).returning({
     id: dynamicProjectFields.id,
   });
 }
