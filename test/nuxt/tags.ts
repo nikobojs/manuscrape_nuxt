@@ -8,6 +8,7 @@ import {
   deleteTag,
   patchObservation,
   getObservations,
+  getTagUsageCount,
   inviteToProject,
   freshEmail,
 } from "./helpers";
@@ -363,6 +364,29 @@ describe("Observation tags", () => {
         });
         expect(patchRes.status).toBe(403);
       }, otherEmail);
+    });
+  });
+
+  test("tag usage count reflects connected observations", async () => {
+    await withTempProject(async (user, project, obs, token) => {
+      const createRes = await createTag(token, project.id, { name: "counted" });
+      expect(createRes.status).toBe(201);
+      const createdTag = (await createRes.json()).tag;
+
+      const beforeRes = await getTagUsageCount(token, project.id, createdTag.id);
+      expect(beforeRes.status).toBe(200);
+      expect((await beforeRes.json()).usageCount).toBe(0);
+
+      const patchRes = await patchObservation(token, project.id, obs[0]!.id, {
+        tags: {
+          connect: [{ id: createdTag.id }],
+        },
+      });
+      expect(patchRes.status).toBe(200);
+
+      const afterRes = await getTagUsageCount(token, project.id, createdTag.id);
+      expect(afterRes.status).toBe(200);
+      expect((await afterRes.json()).usageCount).toBe(1);
     });
   });
 });

@@ -9,6 +9,7 @@ import {
   removeCollaborator,
   deleteUser,
   withTempProject,
+  getCollaborators,
 } from "./helpers";
 import { daysInFuture } from "../../shared/utils/datetime";
 import { db } from "./helpers";
@@ -326,6 +327,42 @@ describe("Collaborators", () => {
         expect(accessAfter.length).toBe(1);
         expect(accessAfter[0].project?.id).toBe(projectId);
       }, inviteEmail);
+    });
+  });
+
+  test("project owner can list collaborators", async () => {
+    const collaboratorEmail = "collaborator-list-0@codecollective.dk";
+    await withTempProject(async (user, project, _obs, tokenA) => {
+      const inviteRes = await inviteToProject(tokenA, project.id, {
+        email: collaboratorEmail,
+      });
+      expect(inviteRes.status).toBe(201);
+      await withTempUser(async (_user2, _tokenB) => {
+        const res = await getCollaborators(tokenA, project.id);
+        expect(res.status).toBe(200);
+        const json = await res.json();
+        expect(Array.isArray(json?.collaborators)).toBe(true);
+        expect(json.collaborators.length).toBe(2);
+        const roles = json.collaborators.map(
+          (c: Collaborator) => c.role,
+        ) as string[];
+        expect(roles).toContain("OWNER");
+        expect(roles).toContain("INVITED");
+      }, collaboratorEmail);
+    });
+  });
+
+  test("collaborator cannot list collaborators", async () => {
+    const collaboratorEmail = "collaborator-list-1@codecollective.dk";
+    await withTempProject(async (user, project, _obs, tokenA) => {
+      const inviteRes = await inviteToProject(tokenA, project.id, {
+        email: collaboratorEmail,
+      });
+      expect(inviteRes.status).toBe(201);
+      await withTempUser(async (_user2, tokenB) => {
+        const res = await getCollaborators(tokenB, project.id);
+        expect(res.status).toBe(403);
+      }, collaboratorEmail);
     });
   });
 });

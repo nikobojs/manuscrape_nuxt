@@ -4,6 +4,8 @@ import {
   withTempImageProject,
   exportProject,
   getExports,
+  getExport,
+  deleteExport,
   downloadExport,
   readZipEntries,
   createObservation,
@@ -94,6 +96,53 @@ describe("Project exporting", () => {
       });
 
       expect(exportRes.status).toBe(400);
+    });
+  });
+
+  test("project owner can get and delete an export", async () => {
+    await withTempProject(async (_user, project, _observations, token) => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const exportRes = await exportProject(token, project.id, {
+        type: "NVIVO",
+        startDate: "2000-09-13T00:00:00.000Z",
+        endDate: tomorrow.toISOString(),
+        includeTags: true,
+      });
+      expect(exportRes.status).toBe(201);
+
+      let exportId: number | undefined;
+      let exportDone = false;
+      for (let i = 0; i < 10; i++) {
+        const exportsJson = await (await getExports(token, project.id)).json();
+        const newExport = exportsJson.projectExports.page[0];
+        exportId = newExport?.id;
+        if (newExport?.status === "DONE") {
+          exportDone = true;
+          break;
+        }
+        await new Promise((ok) => setTimeout(ok, 400));
+      }
+      expect(exportDone, "Export was not generated in time").toBe(true);
+      expect(typeof exportId).toBe("number");
+
+      const getRes = await getExport(token, project.id, exportId!);
+      expect(getRes.status).toBe(200);
+      const getJson = await getRes.json();
+      expect(getJson.id).toBe(exportId);
+      expect(getJson.status).toBe("DONE");
+      expect(getJson.projectId).toBe(project.id);
+
+      const deleteRes = await deleteExport(token, project.id, exportId!);
+      expect(deleteRes.status).toBe(204);
+
+      const getDeletedRes = await getExport(token, project.id, exportId!);
+      expect(getDeletedRes.status).toBe(404);
+
+      const exportsJson = await (
+        await getExports(token, project.id)
+      ).json();
+      expect(exportsJson.projectExports.total).toBe(0);
     });
   });
 

@@ -13,6 +13,7 @@ import {
   patchProject,
   inviteToProject,
   patchField,
+  createDynamicField,
 } from "./helpers";
 
 const wrongIndexes: Array<Array<number | string>> = [
@@ -391,5 +392,44 @@ describe("Project management", () => {
         name: "project-1",
       },
     );
+  });
+
+  test("project owner can duplicate project with dynamic fields", async () => {
+    await withTempProject(async (user, project, _obs, token) => {
+      const dateFields = project.fields.filter((f) =>
+        (["DATE", "DATETIME"] as FieldType[]).includes(f.type),
+      );
+      const field0 = dateFields[0]!;
+      const field1 = dateFields[1]!;
+      const dynRes = await createDynamicField(token, project.id, {
+        label: "Time difference",
+        operator: "DIFF",
+        field0Id: field0.id,
+        field1Id: field1.id,
+      });
+      expect(dynRes.status).toBe(201);
+
+      const dupRes = await duplicateProject(token, project.id, {
+        name: "project-with-dyn-copy",
+      });
+      expect(dupRes.status).toBe(201);
+      const dupJson = await dupRes.json();
+
+      expect(dupJson.fields.length).toBe(project.fields.length);
+      expect(dupJson.dynamicFields.length).toBe(1);
+
+      const dupDynamicField = dupJson.dynamicFields[0];
+      expect(dupDynamicField.projectId).toBe(dupJson.id);
+      expect(dupDynamicField.label).toBe("Time difference");
+      const dupField0 = dupJson.fields.find(
+        (f: any) => f.label === field0.label,
+      );
+      const dupField1 = dupJson.fields.find(
+        (f: any) => f.label === field1.label,
+      );
+      expect(dupDynamicField.field0Id).toBe(dupField0.id);
+      expect(dupDynamicField.field1Id).toBe(dupField1.id);
+      expect(dupField0.id).not.toBe(field0.id);
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   createProject,
   getMe,
   inviteToProject,
+  tokenAuth,
 } from "./helpers";
 
 describe("Pages not requiring auth", async () => {
@@ -63,6 +64,13 @@ describe("Log in api endpoint", async () => {
       after.getTime() - before.getTime(),
       "Response time should take at least 100ms",
     ).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe("Token auth endpoint", async () => {
+  test("token auth is deprecated and responds with 426", async () => {
+    const res = await tokenAuth({ token: "irrelevant" });
+    expect(res.status).toBe(426);
   });
 });
 

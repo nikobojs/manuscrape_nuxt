@@ -1,5 +1,9 @@
 import { describe, test, expect } from "vitest";
-import { createDynamicField, withTempProject } from "./helpers";
+import {
+  createDynamicField,
+  getDynamicFields,
+  withTempProject,
+} from "./helpers";
 
 describe("Dynamic project fields", async () => {
   test("can create dynamic field (datetime/datetime difference)", async () => {
@@ -73,6 +77,37 @@ describe("Dynamic project fields", async () => {
         field1Id: field0Id,
       });
       expect(dynRes.status).toBe(400);
+    });
+  });
+
+  test("project owner can get dynamic fields", async () => {
+    await withTempProject(async (_user, project, _observations, token) => {
+      const emptyRes = await getDynamicFields(token, project.id);
+      expect(emptyRes.status).toBe(200);
+      const emptyJson = await emptyRes.json();
+      expect(emptyJson.dynamicFields.length).toBe(0);
+
+      const dateFields = project.fields.filter((f) =>
+        (["DATE", "DATETIME"] as FieldType[]).includes(f.type),
+      );
+      const field0Id = dateFields[0]!.id;
+      const field1Id = dateFields[1]!.id;
+      const dynRes = await createDynamicField(token, project.id, {
+        label: "Time difference",
+        operator: "DIFF",
+        field0Id,
+        field1Id,
+      });
+      expect(dynRes.status).toBe(201);
+
+      const res = await getDynamicFields(token, project.id);
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.dynamicFields.length).toBe(1);
+      expect(json.dynamicFields[0].label).toBe("Time difference");
+      expect(json.dynamicFields[0].operator).toBe("DIFF");
+      expect(json.dynamicFields[0].field0Id).toBe(field0Id);
+      expect(json.dynamicFields[0].field1Id).toBe(field1Id);
     });
   });
 });

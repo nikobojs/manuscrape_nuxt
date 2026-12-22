@@ -9,6 +9,7 @@ import {
   moveField,
   createField,
   getObservations,
+  reorderFields,
 } from "./helpers";
 
 describe("Project fields", () => {
@@ -336,6 +337,51 @@ describe("Project fields", () => {
         up: false,
       });
       expect(res.status).toBe(400);
+    });
+  });
+
+  test("project owner can reorder fields", async () => {
+    await withTempProject(async (user, project, _obs, token) => {
+      const sortedFields = [...project.fields].sort((a, b) =>
+        a.index > b.index ? 1 : -1,
+      );
+
+      const fieldIndexes = sortedFields
+        .slice()
+        .reverse()
+        .map((f, i) => ({ id: f.id, index: i }));
+      const res = await reorderFields(token, project.id, fieldIndexes);
+      expect(res.status).toBe(204);
+
+      const meRes = await getMe(token);
+      const meJson = await meRes.json();
+      const updatedProject = meJson?.projectAccess?.find(
+        (a: any) => a.projectId === project.id,
+      )?.project as FullProject;
+      const updatedFields = [...updatedProject.fields].sort((a, b) =>
+        a.index > b.index ? 1 : -1,
+      );
+      const beforeLabels = sortedFields.map((f) => f.label);
+      const afterLabels = updatedFields.map((f) => f.label);
+      expect(afterLabels).toEqual(beforeLabels.slice().reverse());
+    });
+  });
+
+  test("collaborator cannot reorder fields", async () => {
+    const collaboratorEmail = "collaborator-reorder-0@codecollective.dk";
+    await withTempProject(async (user, project, _obs, tokenA) => {
+      const inviteRes = await inviteToProject(tokenA, project.id, {
+        email: collaboratorEmail,
+      });
+      expect(inviteRes.status).toBe(201);
+      await withTempUser(async (_user2, tokenB) => {
+        const fieldIndexes = project.fields.map((f) => ({
+          id: f.id,
+          index: f.index,
+        }));
+        const res = await reorderFields(tokenB, project.id, fieldIndexes);
+        expect(res.status).toBe(403);
+      }, collaboratorEmail);
     });
   });
 });
