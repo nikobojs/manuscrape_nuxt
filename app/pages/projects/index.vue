@@ -1,9 +1,28 @@
 <template>
   <UContainer>
-    <div class="mt-9">
+    <UPageHeader class="mb-9">
+      <div v-if="hasProjects" class="flex items-center justify-between">
+        <div class="flex gap-x-1">
+          <p class="text-xl text-toned">Active projects</p>
+          <UTooltip>
+            <UIcon class="text-xl" name="i-heroicons-information-circle" />
+            <template #content>
+              Shows a list with all the projects you have access to. Click on a
+              project to open it.
+            </template>
+          </UTooltip>
+        </div>
+        <UButton variant="outline" icon="i-mdi-plus">Create project</UButton>
+      </div>
+      <div v-else class="flex items-center justify-between">
+        <p class="text-xl text-toned">Create first project</p>
+        <div></div>
+      </div>
+    </UPageHeader>
+    <div>
       <Transition name="fade">
         <div v-if="hasProjects">
-          <ProjectList />
+          <ProjectGrid />
         </div>
       </Transition>
       <Transition name="fade">
