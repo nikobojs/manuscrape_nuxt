@@ -19,11 +19,12 @@ export const useProjects = async (params?: RouteParams | undefined) => {
 
   const createProject = async (
     name: string,
+    description: string,
     fields: NewProjectField[],
   ): Promise<FullProject> => {
     return $fetch("/api/projects", {
       method: "POST",
-      body: JSON.stringify({ name, fields }),
+      body: JSON.stringify({ name, description, fields }),
       headers: {
         "Content-Type": "application/json",
       },

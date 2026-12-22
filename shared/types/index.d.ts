@@ -6,6 +6,7 @@ import {
   fieldTypeEnum,
   projectRoleEnum,
   observations,
+  projectAccesses,
 } from "~~/server/drizzle/schema";
 import type { H3Event } from "h3";
 import {
@@ -15,24 +16,19 @@ import {
 import type { InferType } from "yup";
 import { SignInRequestSchema } from "~~/shared/schemas/SignInRequest";
 import { SignUpRequestSchema } from "~~/shared/schemas/SignUpRequest";
-import type {
-  exportProjectQuery,
-  bigUserQuery,
-  observationColumns,
-  allFieldColumns,
-  allDynamicFieldColumns,
-} from "~~/server/utils/prisma";
 import { ExportProjectSchema } from "~~/shared/schemas/ExportProject";
 import { projectFields } from "~~/server/drizzle/schema";
 
-export interface CurrentUser extends Omit<User, "tags"> {
+export type ProjectAccess = typeof projectAccesses.$inferSelect;
+
+export type CurrentUser = Omit<User, "tags"> & {
   authSource: AuthSource;
   projectAccess: ExtendedProjectAccess[];
-}
+};
 
-export interface ExtendedProjectAccess extends Omit<ProjectAccess, "userId"> {
+export type ExtendedProjectAccess = Omit<ProjectAccess, "userId"> & {
   project: SmallProject;
-}
+};
 
 export type FileUploadResponse = Omit<Omit<FileUpload, "filePath">, "isS3">;
 
@@ -265,13 +261,6 @@ export enum AuthSource {
   PASSWORD = "PASSWORD",
   SAML = "SAML",
 }
-
-// export interface IProjectAccess {
-//   role: string;
-//   project: {
-//     id: number;
-//   };
-// }
 
 export type NewProjectFieldDraft = Omit<
   Omit<NewProjectField, "type">,

@@ -47,11 +47,20 @@
               @submit.prevent="handleSubmitProject"
             >
               <!-- project name -->
-              <label for="name-input"> Project name: </label>
+              <label for="name-input"> Name: </label>
               <UInput
                 v-model="projectName"
                 placeholder="Enter project name"
                 id="name-input"
+                required
+              />
+
+              <!-- project description -->
+              <label for="description-input"> Description: </label>
+              <UInput
+                v-model="projectDescription"
+                placeholder="Enter project description"
+                id="description-input"
                 required
               />
 
@@ -144,6 +153,7 @@ const templateSelected = ref<boolean>(false);
 const { isElectron } = useDevice();
 
 const projectName = ref<string>("");
+const projectDescription = ref<string>("");
 const addedFields = ref<NewProjectField[]>([]);
 const suggestedFields = ref<NewProjectField[]>([]);
 
@@ -154,7 +164,11 @@ const newProjectIsValid = computed<boolean>(
 async function handleSubmitProject() {
   loading.value = true;
   try {
-    const res = await createProject(projectName.value, addedFields.value);
+    const res = await createProject(
+      projectName.value,
+      projectDescription.value,
+      addedFields.value,
+    );
 
     loading.value = false;
 

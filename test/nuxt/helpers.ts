@@ -642,6 +642,175 @@ export async function downloadExport(
   return res;
 }
 
+export async function getExport(
+  token: string,
+  projectId: number | string,
+  exportId: number | string,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/exports/${exportId}`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function deleteExport(
+  token: string,
+  projectId: number | string,
+  exportId: number | string,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/exports/${exportId}`,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function reorderFields(
+  token: string,
+  projectId: number | string,
+  fieldIndexes: { id: number; index: number }[],
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/fields/reorder`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ fieldIndexes }),
+      headers: {
+        ...contentTypeJson,
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function getCollaborators(
+  token: string,
+  projectId: number | string,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/collaborators`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function getDynamicFields(
+  token: string,
+  projectId: number | string,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/dynamic-fields`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function getTagUsageCount(
+  token: string,
+  projectId: number | string,
+  tagId: number | string,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/tags/${tagId}/count-connected-observations`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function uploadFileToObservation(
+  token: string,
+  projectId: number,
+  obsId: number,
+  file: Blob | File,
+): Promise<Response> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/observations/${obsId}/upload`,
+    {
+      method: "POST",
+      body: formData,
+      headers: authHeader(token),
+    },
+  );
+  return res;
+}
+
+export async function getObservationFile(
+  token: string,
+  projectId: number,
+  obsId: number,
+  fileId: number,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/observations/${obsId}/upload/${fileId}`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function deleteObservationFile(
+  token: string,
+  projectId: number,
+  obsId: number,
+  fileId: number,
+): Promise<Response> {
+  const res = await _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/observations/${obsId}/upload/${fileId}`,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+  return res;
+}
+
+export async function tokenAuth(body: any): Promise<Response> {
+  const res = await _fetch(`${testBaseUrl}/api/token_auth`, {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: {
+      ...contentTypeJson,
+    },
+  });
+  return res;
+}
+
+
 // reads all entries (name + content) of a zip buffer via its central directory
 export function readZipEntries(zip: Buffer): { name: string; data: Buffer }[] {
   // find the end of central directory record (signature 0x06054b50)
@@ -673,8 +842,7 @@ export function readZipEntries(zip: Buffer): { name: string; data: Buffer }[] {
     const raw = zip.subarray(dataStart, dataStart + compressedSize);
 
     // method 8 is deflate, method 0 is stored
-    const data =
-      method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
+    const data = method === 8 ? zlib.inflateRawSync(raw) : Buffer.from(raw);
 
     entries.push({ name, data });
     offset += 46 + nameLength + extraLength + commentLength;
@@ -684,6 +852,8 @@ export function readZipEntries(zip: Buffer): { name: string; data: Buffer }[] {
 
 export const testProject: NewProjectBody = {
   name: "Temporary test project",
+  description:
+    "Test project description that is made for testing purposes only, and contains a much longer text value than the project name.",
   fields: [
     {
       label: "Begin timestamp",
