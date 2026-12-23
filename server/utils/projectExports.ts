@@ -11,6 +11,17 @@ type ProjectExportInsert = Omit<
   Awaited<typeof projectExports.$inferInsert>,
   "id" | "createdAt"
 >;
+
+export function getProjectExportPathsByProjectIds(projectIds: number[]) {
+  return db
+    .select({
+      filePath: projectExports.filePath,
+      isS3: projectExports.isS3,
+    })
+    .from(projectExports)
+    .where(inArray(projectExports.projectId, projectIds));
+}
+
 type ProjectExportSelect = Partial<
   Record<keyof typeof projectExports.$inferSelect, boolean>
 >;

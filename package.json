@@ -11,6 +11,7 @@
     "db:generate": "yarn drizzle-kit generate",
     "db:migrate": "yarn drizzle-kit migrate",
     "cleanup-observation-data": "tsx scripts/cleanup-observation-data.ts",
+    "cleanup-orphan-files": "tsx scripts/cleanup-orphan-files.ts",
     "docker-up": "docker compose up --detach",
     "generate": "nuxt generate",
     "preview": "nuxt preview",

@@ -252,6 +252,19 @@ export async function duplicateProject(
   return res;
 }
 
+export async function deleteProject(
+  token: string,
+  projectId: number | string,
+): Promise<Response> {
+  const res = await _fetch(`${testBaseUrl}/api/projects/${projectId}`, {
+    method: "DELETE",
+    headers: {
+      ...authHeader(token),
+    },
+  });
+  return res;
+}
+
 export async function createObservation(
   token: string,
   projectId: string | number,

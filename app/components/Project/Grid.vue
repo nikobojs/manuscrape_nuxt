@@ -78,12 +78,12 @@
 
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
-import { ProjectDuplicationModal } from "#components";
+import { ProjectDuplicationModal, ConfirmModal } from "#components";
 
 const pageSize = 9;
 const { params } = useRoute();
 const { refreshUser, projectAccess, hasRoles } = await useUser();
-const { projects } = await useProjects(params);
+const { projects, deleteProject } = await useProjects(params);
 const overlay = useOverlay();
 const toast = useToast();
 const page = ref(1);
@@ -95,6 +95,18 @@ const shownProjects = computed(() => {
     (page.value - 1) * pageSize + pageSize,
   );
 });
+
+const confirmModal = overlay.create(
+  h(
+    ConfirmModal,
+    h(
+      "p",
+      { class: "text-error" },
+      "Are you sure? This will delete your project permanently, including access for all collaborators.",
+    ),
+  ),
+  { props: { title: "Confirm deletion" } },
+);
 
 function onCardClick() {
   navigating.value = true;
@@ -131,11 +143,24 @@ function getProjectMenu(p: FullProject): DropdownMenuItem[][] {
         });
       },
     });
-    // fieldMenu[0]!.push({
-    //   label: "Close project",
-    //   color: "error",
-    //   icon: "i-mdi-trash-outline",
-    // });
+    fieldMenu[0]!.push({
+      label: "Close project",
+      color: "error",
+      icon: "i-mdi-trash-outline",
+      onSelect: () => {
+        // TODO: open confirm modal and actually delete project
+        confirmModal.open({
+          onConfirm: async () => {
+            await deleteProject(p.id);
+            toast.add({
+              title: "Succesfully deleted the project",
+              color: "success",
+              icon: "i-mdi-check",
+            });
+          },
+        });
+      },
+    });
   }
   return fieldMenu;
 }

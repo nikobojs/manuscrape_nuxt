@@ -14,6 +14,7 @@ import {
   inviteToProject,
   patchField,
   createDynamicField,
+  deleteProject,
 } from "./helpers";
 
 const wrongIndexes: Array<Array<number | string>> = [
@@ -430,6 +431,39 @@ describe("Project management", () => {
       expect(dupDynamicField.field0Id).toBe(dupField0.id);
       expect(dupDynamicField.field1Id).toBe(dupField1.id);
       expect(dupField0.id).not.toBe(field0.id);
+    });
+  });
+
+  test("project owner can delete project", async () => {
+    await withTempProject(async (user, project, _obs, token) => {
+      const res = await deleteProject(token, project.id);
+      expect(res.status).toBe(204);
+
+      const meRes = await getMe(token);
+      const meJson = await meRes.json();
+      const projectIds = meJson.projectAccess.map((p: any) => p?.project.id);
+      expect(projectIds).not.toContain(project.id);
+    });
+  });
+
+  test("collaborator cannot delete project", async () => {
+    const collaboratorEmail = "collaborator-delete-0@codecollective.dk";
+    await withTempProject(async (user, project, _obs, tokenA) => {
+      const inviteRes = await inviteToProject(tokenA, project.id, {
+        email: collaboratorEmail,
+      });
+      expect(inviteRes.status).toBe(201);
+      await withTempUser(async (_user2, tokenB) => {
+        const res = await deleteProject(tokenB, project.id);
+        expect(res.status).toBe(403);
+
+        const meRes = await getMe(tokenB);
+        const meJson = await meRes.json();
+        const projectIds = meJson.projectAccess.map(
+          (p: any) => p?.project.id,
+        );
+        expect(projectIds).toContain(project.id);
+      }, collaboratorEmail);
     });
   });
 });

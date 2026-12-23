@@ -69,6 +69,25 @@ export default safeResponseHandler(async (event) => {
     })
     .filter((u): u is { id: number; data: Record<string, any> } => u !== null);
 
+  // gather and delete image files attached to the field, before the field
+  // deletion cascades their rows away
+  const fieldImages = await getImageUploadsByFieldId(fieldId, {
+    filePath: true,
+    isS3: true,
+  });
+  for (const image of fieldImages) {
+    if (!image.filePath) continue;
+    try {
+      await deleteFiles(image.filePath, image.isS3);
+    } catch (e) {
+      const err = new Error(
+        `Unable to delete image '${image.filePath}' while deleting field ${fieldId}`,
+      );
+      captureException(err, { data: { path: image.filePath } });
+      console.error(err);
+    }
+  }
+
   try {
     // update related observations and delete field
     await db.transaction(async (tx) => {

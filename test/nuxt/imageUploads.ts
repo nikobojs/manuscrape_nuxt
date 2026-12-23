@@ -11,7 +11,15 @@ import {
   withTempUser,
   freshEmail,
   inviteToProject,
+  deleteField,
+  db,
 } from "./helpers";
+import { eq } from "drizzle-orm";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { imageUploads } from "../../server/drizzle/schema";
+
+const uploadsPath = process.env.FILE_UPLOAD_PATH;
 
 describe("Image uploads", async () => {
   test("project with both image parameters can be created and looks right", async () => {
@@ -456,6 +464,46 @@ describe("Image uploads", async () => {
         new File([validTestImage0], "test.png", { type: "image/png" }),
       );
       expect(imgUploadRes2.status).toBe(403);
+    });
+  });
+
+  test("image file is deleted from storage when its field is deleted", async () => {
+    await withTempImageProject(async (_user, project, _obs, token) => {
+      const obsRes = await createObservation(token, project.id);
+      const obsId = (await obsRes.json())?.id;
+
+      const imgSingleField = project.fields.find(
+        (f) => f.type === "IMAGE_SINGLE",
+      )!;
+      const uploadRes = await uploadImageToObservation(
+        token,
+        project.id,
+        obsId,
+        imgSingleField.id,
+        new File([validTestImage0], "test.png", { type: "image/png" }),
+      );
+      expect(uploadRes.status).toBe(200);
+
+      const image = (
+        await db
+          .select()
+          .from(imageUploads)
+          .where(eq(imageUploads.projectFieldId, imgSingleField.id))
+      )[0];
+      expect(image).toBeTruthy();
+
+      const deleteRes = await deleteField(token, project.id, imgSingleField.id);
+      expect(deleteRes.status).toBe(204);
+
+      const rowsAfter = await db
+        .select()
+        .from(imageUploads)
+        .where(eq(imageUploads.projectFieldId, imgSingleField.id));
+      expect(rowsAfter.length).toBe(0);
+
+      if (uploadsPath) {
+        expect(existsSync(join(uploadsPath, image!.filePath))).toBe(false);
+      }
     });
   });
 });

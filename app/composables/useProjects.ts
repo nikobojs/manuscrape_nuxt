@@ -34,6 +34,14 @@ export const useProjects = async (params?: RouteParams | undefined) => {
     });
   };
 
+  const deleteProject = async (projectId: number): Promise<void> => {
+    await $fetch(`/api/projects/${projectId}`, {
+      method: "DELETE",
+    }).then(async (response) => {
+      await refreshUser();
+    });
+  };
+
   const patchProject = async (
     projectId: number,
     patch: {
@@ -215,6 +223,7 @@ export const useProjects = async (params?: RouteParams | undefined) => {
     createParameter,
     createProject,
     deleteParameter,
+    deleteProject,
     duplicateProject,
     getProjectById,
     hasOwnership,

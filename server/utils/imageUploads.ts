@@ -56,6 +56,15 @@ export function getImageUploadsByObservationIds<
   });
 }
 
+export function getImageUploadsByFieldId<
+  T extends Partial<Record<keyof ImageUploadSelect, boolean>>,
+>(projectFieldId: number, select: T) {
+  return db.query.imageUploads.findMany({
+    columns: select,
+    where: eq(imageUploads.projectFieldId, projectFieldId),
+  });
+}
+
 export function deleteImageUpload(imageUploadId: number) {
   return db.delete(imageUploads).where(eq(imageUploads.id, imageUploadId));
 }

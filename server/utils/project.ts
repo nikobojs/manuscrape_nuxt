@@ -1,4 +1,5 @@
 import { count, eq, inArray } from "drizzle-orm";
+import { captureException } from "@sentry/node";
 import {
   dynamicProjectFields,
   observations,
@@ -10,6 +11,10 @@ import {
 } from "../drizzle/schema";
 import { getProjectFieldsByProjectIds } from "./projectFields";
 import { getDynamicFieldsByProjectIds } from "./dynamicFields";
+import { deleteFiles } from "./fileUpload";
+import { getFileUploadsByObservationIds } from "./fileUploads";
+import { getImageUploadsByObservationIds } from "./imageUploads";
+import { getProjectExportPathsByProjectIds } from "./projectExports";
 import { db, type Tx } from "./drizzle";
 
 type ProjectInsert = Awaited<typeof projects.$inferInsert>;
@@ -162,26 +167,59 @@ export async function getDanglingProjects(): Promise<number[]> {
   return projectRes.map((x) => x.projectId);
 }
 
-export function deleteProjectsByIds(projectIds: number[]) {
-  return db.transaction(async (tx) => {
+export async function deleteProjectsByIds(projectIds: number[]) {
+  if (projectIds.length === 0) return;
+
+  // gather file paths before their rows are deleted (cascades would lose them)
+  const observationIds = (
     await db
+      .select({ id: observations.id })
+      .from(observations)
+      .where(inArray(observations.projectId, projectIds))
+  ).map((o) => o.id);
+  const fileUploads = await getFileUploadsByObservationIds(observationIds, {
+    filePath: true,
+    isS3: true,
+  });
+  const imageUploads = await getImageUploadsByObservationIds(observationIds, {
+    filePath: true,
+    isS3: true,
+  });
+  const exportPaths = await getProjectExportPathsByProjectIds(projectIds);
+
+  // delete the files from storage, skipping rows that never got a file
+  for (const file of [...fileUploads, ...imageUploads, ...exportPaths]) {
+    if (!file.filePath) continue;
+    try {
+      await deleteFiles(file.filePath, file.isS3);
+    } catch (e) {
+      const err = new Error(
+        `Unable to delete file '${file.filePath}' while deleting projects [${projectIds.join(",")}]`,
+      );
+      captureException(err, { data: { path: file.filePath } });
+      console.error(err);
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
       .delete(observations)
       .where(inArray(observations.projectId, projectIds));
-    await db
+    await tx
       .delete(projectExports)
       .where(inArray(projectExports.projectId, projectIds));
-    await db
+    await tx
       .delete(projectAccesses)
       .where(inArray(projectAccesses.projectId, projectIds));
-    await db
+    await tx
       .delete(projectFields)
       .where(inArray(projectFields.projectId, projectIds));
-    await db
+    await tx
       .delete(dynamicProjectFields)
       .where(inArray(dynamicProjectFields.projectId, projectIds));
-    await db
+    await tx
       .delete(projectInvitations)
       .where(inArray(projectInvitations.projectId, projectIds));
-    await db.delete(projects).where(inArray(projects.id, projectIds));
+    await tx.delete(projects).where(inArray(projects.id, projectIds));
   });
 }
