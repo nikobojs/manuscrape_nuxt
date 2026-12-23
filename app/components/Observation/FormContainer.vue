@@ -34,10 +34,9 @@
       </template>
       <template #right>
         <div class="flex flex-col gap-y-6 max-lg:pt-4 lg:pl-2">
-          <div class="w-full">
+          <div class="w-full" v-if="projectHasImageParams">
             <ObservationImageWidget
               class="w-full"
-              v-if="projectHasImageParams"
               :project="project"
               :observation="observation"
               :onSubmit="onImagesChange"
