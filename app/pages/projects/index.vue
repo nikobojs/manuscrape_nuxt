@@ -36,10 +36,16 @@
 
 <script lang="ts" setup>
 definePageMeta({ middleware: "auth" });
+const { user, refreshUser } = await useUser();
 const { ensureUserFetched } = await useAuth();
+// ensureUserFetched only fetches when no user is in state yet; when
+// navigating back to this page, refetch so counters are up to date
+const wasAlreadyFetched = !!user.value;
 await ensureUserFetched();
+if (wasAlreadyFetched) {
+  await refreshUser();
+}
 const { params } = useRoute();
-const { refreshUser } = await useUser();
 const { projects } = await useProjects(params);
 const hasProjects = computed(() => !!projects?.value?.length);
 
