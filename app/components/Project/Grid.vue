@@ -1,6 +1,8 @@
 <template>
   <div>
-    <div class="grid grid-cols-3 gap-9">
+    <div
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 md:gap-6 lg:gap-9"
+    >
       <div v-for="p in shownProjects">
         <a
           :disabled="navigating"
@@ -52,10 +54,13 @@
                 <template #content>
                   <div>
                     <p
-                      class="max-w-xs wrap-break-word whitespace-normal"
-                      v-for="txt in fieldsTooltips(p)"
+                      class="max-w-xs wrap-break-word whitespace-normal mb-1.5"
+                      v-for="f in sortFieldsByIndex(p.fields)"
                     >
-                      {{ txt }}
+                      <span class="font-bold"
+                        >{{ getFieldLabel(f.type) }}:</span
+                      >
+                      {{ f.label }}
                     </p>
                   </div>
                 </template>

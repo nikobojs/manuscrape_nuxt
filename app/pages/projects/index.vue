@@ -1,9 +1,12 @@
 <template>
   <UContainer>
     <UPageHeader class="mb-9">
-      <div v-if="hasProjects" class="flex items-center justify-between">
+      <div
+        v-if="hasProjects"
+        class="flex flex-col gap-y-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div class="flex gap-x-1">
-          <p class="text-xl text-toned">Active projects</p>
+          <p class="text-xl text-toned whitespace-nowrap">Active projects</p>
           <UTooltip>
             <UIcon class="text-xl" name="i-heroicons-information-circle" />
             <template #content>
@@ -12,7 +15,9 @@
             </template>
           </UTooltip>
         </div>
-        <UButton variant="outline" icon="i-mdi-plus">Create project</UButton>
+        <div>
+          <UButton variant="outline" icon="i-mdi-plus">Create project</UButton>
+        </div>
       </div>
       <div v-else class="flex items-center justify-between">
         <p class="text-xl text-toned">Create first project</p>
