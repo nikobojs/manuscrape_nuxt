@@ -33,7 +33,16 @@
             class="grid grid-cols-2 [&>label]:select-none [&>label]:pointer-events-none gap-y-1 text-muted text-sm"
           >
             <label>Description</label>
-            <p>{{ p.description ?? "No description" }}</p>
+            <UTooltip :disabled="!p.description">
+              <p class="w-full overflow-hidden text-ellipsis whitespace-nowrap">
+                {{ p.description ?? "No description" }}
+              </p>
+              <template #content>
+                <div class="*:max-w-sm *:whitespace-break-spaces">
+                  <p>{{ p.description }}</p>
+                </div>
+              </template>
+            </UTooltip>
             <label>Observations</label>
             <p>{{ p.observationCount }}</p>
             <label>Parameters</label>
