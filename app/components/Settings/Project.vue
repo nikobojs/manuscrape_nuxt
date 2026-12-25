@@ -2,7 +2,7 @@
   <div>
     <UCard class="w-full" v-if="project">
       <template #header>
-        <CardHeader>General settings</CardHeader>
+        <CardHeader>Project settings</CardHeader>
       </template>
       <div class="grid grid-cols-1 gap-y-3 [&_label]:text-toned">
         <div>

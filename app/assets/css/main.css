@@ -3,3 +3,9 @@
 
 /* app is dark-only, dark class is always set on <html> */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* darker card background for research content (parameters, observation
+   list, dynamic fields) — use via the bg-research utility */
+@theme {
+  --color-research: #11151e;
+}

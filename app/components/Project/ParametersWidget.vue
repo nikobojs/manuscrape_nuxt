@@ -1,5 +1,5 @@
 <template>
-  <UCard class="bg-[#11151e] col-span-2">
+  <UCard class="bg-research col-span-2">
     <template #header>
       <div class="h-4 flex justify-between relative">
         <CardHeader>Parameters</CardHeader>

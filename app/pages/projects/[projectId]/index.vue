@@ -24,6 +24,7 @@
       :items="tabItems"
       class="w-full mt-6"
       :ui="{ content: 'pt-6', trigger: 'cursor-pointer' }"
+      size="xl"
     >
       <template #observations>
         <ProjectTabObservations :project="project" />
@@ -111,6 +112,12 @@ const tabItems: TabsItem[] = [
     label: "Settings",
     slot: "settings",
     value: "settings",
+    icon: "i-mdi-settings-outline",
+    // push the settings tab to the right edge of the tab list
+    ui: {
+      trigger: "ml-auto",
+      leadingIcon: "h-6 w-6",
+    },
   },
 ];
 

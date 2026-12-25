@@ -1,5 +1,5 @@
 <template>
-  <UCard>
+  <UCard class="bg-research">
     <template #header>
       <div class="flex justify-between items-center h-4">
         <CardHeader>

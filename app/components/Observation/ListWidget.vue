@@ -1,5 +1,5 @@
 <template>
-  <UCard class="mb-4 pb-6 overflow-visible col-span-5 h-full">
+  <UCard class="bg-research mb-4 pb-6 overflow-visible col-span-5 h-full">
     <template #header>
       <div class="flex justify-between items-center">
         <div class="flex gap-3">
