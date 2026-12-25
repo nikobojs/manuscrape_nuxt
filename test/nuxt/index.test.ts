@@ -29,7 +29,7 @@ export * from "./dynamicFields";
 export * from "./fileUploads";
 export * from "./forgotPassword";
 export * from "./imageUploads";
-export * from "./invitations";
+export * from "./inviteLinks";
 export * from "./observations";
 export * from "./projectExports";
 export * from "./projectFields";

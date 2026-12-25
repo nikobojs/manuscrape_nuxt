@@ -10,7 +10,6 @@ import {
   deleteUser,
   createProject,
   getMe,
-  inviteToProject,
   tokenAuth,
 } from "./helpers";
 

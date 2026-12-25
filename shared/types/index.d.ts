@@ -293,6 +293,13 @@ export type Collaborator = {
   user_name: string | null;
 };
 
+export type PendingAccessRequest = {
+  id: number;
+  userId: number;
+  createdAt: Date | string;
+  user_name: string | null;
+};
+
 export type Tag = {
   id: number;
   name: string;

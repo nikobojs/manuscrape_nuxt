@@ -3,7 +3,7 @@ import {
   withTempProject,
   withTempUser,
   getMe,
-  inviteToProject,
+  addCollaboratorToProject,
   patchField,
   deleteField,
   moveField,
@@ -189,13 +189,8 @@ describe("Project fields", () => {
       const fieldId = project.fields?.[0]?.id;
       expect(fieldId).toBeTypeOf("number");
 
-      // invite future collaborator
-      const inviteRes = await inviteToProject(token, project.id, {
-        email: collaboratorEmail,
-      });
-      expect(inviteRes.status).toBe(201);
-
       await withTempUser(async (user2, tokenB) => {
+        await addCollaboratorToProject(token, project.id, tokenB);
         // patch field as collaborator
         const label = "test-1234-label";
         const res = await patchField(tokenB, projectId, fieldId!, { label });
@@ -370,11 +365,8 @@ describe("Project fields", () => {
   test("collaborator cannot reorder fields", async () => {
     const collaboratorEmail = "collaborator-reorder-0@codecollective.dk";
     await withTempProject(async (user, project, _obs, tokenA) => {
-      const inviteRes = await inviteToProject(tokenA, project.id, {
-        email: collaboratorEmail,
-      });
-      expect(inviteRes.status).toBe(201);
       await withTempUser(async (_user2, tokenB) => {
+        await addCollaboratorToProject(tokenA, project.id, tokenB);
         const fieldIndexes = project.fields.map((f) => ({
           id: f.id,
           index: f.index,

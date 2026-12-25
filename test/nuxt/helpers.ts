@@ -7,7 +7,8 @@ import { deriveKey } from "altcha-lib/algorithms/sha";
 import { daysInFuture } from "../../shared/utils/datetime";
 import { db as _db } from "../../server/utils/drizzle";
 import {
-  projectInvitations,
+  projectAccessRequests,
+  projectInviteLinks,
   projects,
   dynamicProjectFields,
   fileUploads,
@@ -580,16 +581,16 @@ export async function deleteTag(
   return res;
 }
 
-export async function inviteToProject(
+export async function createInviteLink(
   token: string,
   projectId: number,
-  body: any,
+  expiresInDays: number = 7,
 ) {
   const res = await _fetch(
-    `${testBaseUrl}/api/projects/${projectId}/collaborators/`,
+    `${testBaseUrl}/api/projects/${projectId}/invite-link`,
     {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify({ expiresInDays }),
       headers: {
         ...contentTypeJson,
         ...authHeader(token),
@@ -597,6 +598,140 @@ export async function inviteToProject(
     },
   );
   return res;
+}
+
+export async function getInviteLink(token: string, projectId: number) {
+  return _fetch(`${testBaseUrl}/api/projects/${projectId}/invite-link`, {
+    method: "GET",
+    headers: {
+      ...authHeader(token),
+    },
+  });
+}
+
+export async function revokeInviteLink(token: string, projectId: number) {
+  return _fetch(`${testBaseUrl}/api/projects/${projectId}/invite-link`, {
+    method: "DELETE",
+    headers: {
+      ...authHeader(token),
+    },
+  });
+}
+
+export async function getInvitation(urlToken: string, token?: string) {
+  const headers = token ? authHeader(token) : {};
+  return _fetch(`${testBaseUrl}/api/invitations/${encodeURIComponent(urlToken)}`, {
+    method: "GET",
+    headers,
+  });
+}
+
+export async function acceptInvitation(urlToken: string, token: string) {
+  return _fetch(
+    `${testBaseUrl}/api/invitations/${encodeURIComponent(urlToken)}/accept`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+}
+
+export async function confirmAccessRequest(
+  token: string,
+  projectId: number,
+  requestId: number,
+) {
+  return _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/access-requests/${requestId}`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+}
+
+export async function rejectAccessRequest(
+  token: string,
+  projectId: number,
+  requestId: number,
+) {
+  return _fetch(
+    `${testBaseUrl}/api/projects/${projectId}/access-requests/${requestId}`,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeader(token),
+      },
+    },
+  );
+}
+
+export async function inviteTokenFromResponse(res: Response): Promise<string> {
+  const json = await res.json();
+  return json.token;
+}
+
+// lets an already signed-up user request access via an invite link
+// and makes the owner confirm the request
+export async function addCollaboratorToProject(
+  ownerToken: string,
+  projectId: number,
+  collaboratorToken: string,
+): Promise<{ userId: number }> {
+  const linkRes = await createInviteLink(ownerToken, projectId);
+  expect(linkRes.status).toBe(201);
+  const urlToken = await inviteTokenFromResponse(linkRes);
+
+  const acceptRes = await acceptInvitation(urlToken, collaboratorToken);
+  expect(acceptRes.status).toBe(201);
+
+  const userRes = await getMe(collaboratorToken);
+  expect(userRes.status).toBe(200);
+  const user = await userRes.json();
+
+  const collaboratorsRes = await getCollaborators(ownerToken, projectId);
+  expect(collaboratorsRes.status).toBe(200);
+  const collaboratorsJson = await collaboratorsRes.json();
+  const request = (collaboratorsJson.pendingRequests || []).find(
+    (r: PendingAccessRequest) => r.userId === user.id,
+  );
+  expect(request).toBeTruthy();
+
+  const confirmRes = await confirmAccessRequest(
+    ownerToken,
+    projectId,
+    request.id,
+  );
+  expect(confirmRes.status).toBe(200);
+
+  return { userId: user.id };
+}
+
+// signs up a fresh user, lets them request access via an invite link
+// and makes the owner confirm the request
+export async function createCollaboratorViaInviteLink(
+  ownerToken: string,
+  projectId: number,
+): Promise<{ userId: number; token: string }> {
+  const signupRes = await signup({
+    name: freshName(),
+    email: freshEmail(),
+    password: defaultPassword,
+  });
+  expect(signupRes.status).toBe(201);
+  const signupJson = await signupRes.json();
+
+  const { userId } = await addCollaboratorToProject(
+    ownerToken,
+    projectId,
+    signupJson.token,
+  );
+
+  return { userId, token: signupJson.token };
 }
 
 export async function exportProject(
@@ -1099,7 +1234,8 @@ export async function removeStuff() {
       await tx.delete(tags);
       await tx.delete(projectAccesses);
       await tx.delete(projectExports);
-      await tx.delete(projectInvitations);
+      await tx.delete(projectAccessRequests);
+      await tx.delete(projectInviteLinks);
       await tx.delete(resetPasswordToken);
       await tx.delete(dynamicProjectFields);
       await tx.delete(projectFields);

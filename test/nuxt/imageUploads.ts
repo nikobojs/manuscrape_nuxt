@@ -10,7 +10,7 @@ import {
   patchObservation,
   withTempUser,
   freshEmail,
-  inviteToProject,
+  addCollaboratorToProject,
   deleteField,
   db,
 } from "./helpers";
@@ -189,10 +189,7 @@ describe("Image uploads", async () => {
 
       // add collaborator user, continue test in callback fn
       await withTempUser(async (_collaborator, collaboratorToken) => {
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, collaboratorToken);
 
         // upload the image from the collaborator, expect error
         const imgUploadRes0 = await uploadImageToObservation(

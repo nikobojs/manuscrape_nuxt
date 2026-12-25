@@ -93,19 +93,3 @@ export async function createProjectAccess(
 export function deleteProjectAccessByUserId(userId: number) {
   return db.delete(projectAccesses).where(eq(projectAccesses.userId, userId));
 }
-
-export function createMultipleProjectAccess(
-  userId: number,
-  email: string,
-  projectIds: number[],
-  role: ProjectRole,
-) {
-  return db.insert(projectAccesses).values(
-    projectIds.map((projectId) => ({
-      projectId,
-      userId,
-      role,
-      nameInProject: email,
-    })),
-  );
-}

@@ -63,17 +63,59 @@ export const useProjects = async (params?: RouteParams | undefined) => {
     });
   };
 
-  const addCollaborator = async (
+  const createInviteLink = async (
     projectId: number,
-    email: string,
+    expiresInDays: 1 | 7 | 30,
   ): Promise<any> => {
-    return fetch(`/api/projects/${projectId}/collaborators`, {
+    return fetch(`/api/projects/${projectId}/invite-link`, {
       method: "POST",
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ expiresInDays }),
       headers: {
         "Content-Type": "application/json",
       },
     });
+  };
+
+  const getInviteLink = async (projectId: number): Promise<any> => {
+    return fetch(`/api/projects/${projectId}/invite-link`, {
+      method: "GET",
+    });
+  };
+
+  const revokeInviteLink = async (projectId: number): Promise<any> => {
+    return fetch(`/api/projects/${projectId}/invite-link`, {
+      method: "DELETE",
+    });
+  };
+
+  const acceptInvitation = async (token: string): Promise<any> => {
+    return fetch(`/api/invitations/${encodeURIComponent(token)}/accept`, {
+      method: "POST",
+    });
+  };
+
+  const confirmAccessRequest = async (
+    projectId: number,
+    requestId: number,
+  ): Promise<any> => {
+    return fetch(
+      `/api/projects/${projectId}/access-requests/${requestId}`,
+      {
+        method: "POST",
+      },
+    );
+  };
+
+  const rejectAccessRequest = async (
+    projectId: number,
+    requestId: number,
+  ): Promise<any> => {
+    return fetch(
+      `/api/projects/${projectId}/access-requests/${requestId}`,
+      {
+        method: "DELETE",
+      },
+    );
   };
 
   const removeCollaborator = async (
@@ -219,12 +261,15 @@ export const useProjects = async (params?: RouteParams | undefined) => {
   );
 
   return {
-    addCollaborator,
+    acceptInvitation,
+    confirmAccessRequest,
+    createInviteLink,
     createParameter,
     createProject,
     deleteParameter,
     deleteProject,
     duplicateProject,
+    getInviteLink,
     getProjectById,
     hasOwnership,
     isOwner,
@@ -233,7 +278,9 @@ export const useProjects = async (params?: RouteParams | undefined) => {
     patchProject,
     project,
     projects,
+    rejectAccessRequest,
     removeCollaborator,
+    revokeInviteLink,
     updateParameter,
     moveParameter,
     updateParameterIndexes,

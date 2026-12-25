@@ -16,6 +16,7 @@ export function isOpenUrl(event: H3Event): boolean {
     "/user/new?",
     "/reset-password",
     "/deprecated-client",
+    "/invitation",
   ];
   const isGetRequest = event.node.req.method === "GET";
   const isOpenUrl =

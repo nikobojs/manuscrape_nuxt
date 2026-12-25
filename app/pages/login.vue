@@ -17,7 +17,7 @@
           <ULink to="/login" class="text-2xl mb-8">Sign in</ULink>
           <h2 class="text-2xl mb-8 px-2">/</h2>
           <ULink
-            to="/user/new"
+            :to="createAccountTo"
             class="text-2xl mb-8 text-slate-600 hover:text-green-500 hover:underline"
           >
             Create account
@@ -125,6 +125,14 @@ function getRedirectTo(): string {
   }
   return "/projects";
 }
+
+// keep the invite redirect when the user chooses to create an account instead
+const createAccountTo = computed(() => {
+  const redirectTo = route.query.redirect_to;
+  return redirectTo
+    ? { path: "/user/new", query: { redirect_to: redirectTo } }
+    : "/user/new";
+});
 
 const loginWithSaml = () => {
   window.location.href = "/api/auth/saml/login";

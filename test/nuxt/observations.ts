@@ -5,7 +5,7 @@ import {
   withTempUser,
   withTempProject,
   deleteObservation,
-  inviteToProject,
+  addCollaboratorToProject,
   freshEmail,
   createObservation,
   patchObservation,
@@ -31,10 +31,7 @@ describe("Observations", () => {
       expect(project.ownerCanDelockObservations).toBe(false);
 
       await withTempUser(async (_userB, tokenCollaborator) => {
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, tokenCollaborator);
 
         // create new observation
         const createObsRes = await createObservation(
@@ -107,12 +104,8 @@ describe("Observations", () => {
     await withTempProject(async (_user, project, _observations, token) => {
       expect(project.authorCanDelockObservations).toBe(false);
       expect(project.ownerCanDelockObservations).toBe(false);
-      const inviteRes = await inviteToProject(token, project.id, {
-        email: otherEmail,
-      });
-      expect(inviteRes.status).toBe(201);
-
       await withTempUser(async (_userB, tokenCollaborator) => {
+        await addCollaboratorToProject(token, project.id, tokenCollaborator);
         // create new observation
         const createObsRes = await createObservation(
           tokenCollaborator,
@@ -166,10 +159,7 @@ describe("Observations", () => {
       const obsId = createObsJson["id"];
 
       await withTempUser(async (_userB, tokenB) => {
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, tokenB);
 
         const patchRes0 = await patchObservation(tokenB, project.id, obsId, {});
         const patchRes1 = await patchObservation(token, project.id, obsId, {});
@@ -186,11 +176,7 @@ describe("Observations", () => {
       expect(observations[0]!.isDraft).toBe(false);
 
       await withTempUser(async (userB, tokenB) => {
-        // invite to the project
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: userB.email,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, tokenB);
 
         // delete published observation from other collaborator
         // - expect to fail because it is published and owned by another user
@@ -242,11 +228,7 @@ describe("Observations", () => {
       expect(observations[0]!.isDraft).toBe(false);
 
       await withTempUser(async (userB, tokenB) => {
-        // invite to the project
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: userB.email,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, tokenB);
 
         // create observation
         const createObsRes0 = await createObservation(tokenB, project.id);
@@ -266,10 +248,7 @@ describe("Observations", () => {
     const otherEmail = freshEmail();
     await withTempProject(async (_user, project, _observations, tokenA) => {
       await withTempUser(async (_userB, tokenB) => {
-        const inviteRes = await inviteToProject(tokenA, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(tokenA, project.id, tokenB);
 
         let observationRes = await getObservations(tokenB, project.id);
         expect(observationRes.status).toBe(200);
@@ -350,10 +329,7 @@ describe("Observations", () => {
     const otherEmail = freshEmail();
     await withTempProject(async (_user, project, observations, tokenA) => {
       await withTempUser(async (_userB, tokenB) => {
-        const inviteRes = await inviteToProject(tokenA, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(tokenA, project.id, tokenB);
         const countResA = await countExportedObservations(tokenA, project.id, {
           includeTags: true,
           startDate: "1970-01-01",
@@ -473,10 +449,7 @@ describe("Observations", () => {
       expect(project.contributorsCanReadAllObservations).toBe(false);
 
       await withTempUser(async (_userB, tokenB) => {
-        const inviteRes = await inviteToProject(token, project.id, {
-          email: otherEmail,
-        });
-        expect(inviteRes.status).toBe(202);
+        await addCollaboratorToProject(token, project.id, tokenB);
 
         // Contributor B creates their own observation
         const createRes = await createObservation(tokenB, project.id);

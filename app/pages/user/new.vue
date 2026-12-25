@@ -139,6 +139,21 @@ const state = ref({
 
 const errorMessage = ref("");
 const { user, signUp, refreshUser } = await useAuth();
+const route = useRoute();
+
+// where to send the user after a successful signup (e.g. back to an invite link)
+function getRedirectTo(): string {
+  const fromQuery = route.query.redirect_to as string | undefined;
+  if (
+    fromQuery &&
+    fromQuery.startsWith("/") &&
+    !fromQuery.startsWith("//") &&
+    !fromQuery.includes("http")
+  ) {
+    return fromQuery;
+  }
+  return "/projects";
+}
 
 const loading = ref(false);
 const showCaptchaModal = ref(false);
@@ -194,10 +209,10 @@ async function doSignUp(captcha: string) {
           console.warn('window.electronAPI not available in Electron environment');
         }
       } else {
-        // Verify the session and go to the projects overview
+        // Verify the session and go to the redirect target or projects overview
         await refreshUser();
         if (user.value) {
-          await navigateTo("/projects");
+          await navigateTo(getRedirectTo());
         } else {
           const msg = "Account created, but the session could not be verified. Please log in.";
           errorMessage.value = msg;

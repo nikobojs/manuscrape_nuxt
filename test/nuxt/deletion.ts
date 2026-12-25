@@ -5,7 +5,7 @@ import {
   deleteUser,
   createProject,
   getMe,
-  inviteToProject,
+  addCollaboratorToProject,
 } from "./helpers";
 import { db } from "./helpers";
 import { projects, users } from "../../server/drizzle/schema";
@@ -104,10 +104,7 @@ describe("User deletion", async () => {
         // create 'userB'
         await withTempUser(async (_userB, tokenB) => {
           // [userA] invite userB to the project
-          const inviteRes = await inviteToProject(tokenA, projectId!, {
-            email: email2,
-          });
-          expect(inviteRes.status).toBe(202);
+          await addCollaboratorToProject(tokenA, projectId!, tokenB);
 
           // [userA] delete userA
           const res = await deleteUser(tokenA, { password });

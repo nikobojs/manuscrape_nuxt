@@ -6,7 +6,6 @@ import {
   projectAccesses,
   projectExports,
   projectFields,
-  projectInvitations,
   projects,
 } from "../drizzle/schema";
 import { getProjectFieldsByProjectIds } from "./projectFields";
@@ -138,7 +137,8 @@ export async function getSmallProjects(
   );
 
   return projectRes.map((p) => {
-    const _fields = projectFieldMap[p.id]! satisfies SmallProjectField[];
+    // projects are allowed to have no fields, so fall back to an empty list
+    const _fields = projectFieldMap[p.id] || [];
     const _result = {
       ...p,
       fields: _fields,
@@ -217,9 +217,6 @@ export async function deleteProjectsByIds(projectIds: number[]) {
     await tx
       .delete(dynamicProjectFields)
       .where(inArray(dynamicProjectFields.projectId, projectIds));
-    await tx
-      .delete(projectInvitations)
-      .where(inArray(projectInvitations.projectId, projectIds));
     await tx.delete(projects).where(inArray(projects.id, projectIds));
   });
 }

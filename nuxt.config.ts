@@ -112,10 +112,10 @@ export default defineNuxtConfig({
     smtpFrom: process.env.SMTP_FROM,
     smtpPort: process.env.SMTP_PORT,
     authResponseTime: 120,
-    invitationSalt: process.env.INVITATION_SALT || "saltyFreciousTrembleCat42",
     captchaHmacSecret:
       process.env.CAPTCHA_HMAC_SECRET || "devOnlyInsecureCaptchaHmacSecret",
     databaseType: process.env.DATABASE_TYPE || "postgres",
+    trustProxy: process.env.TRUST_PROXY === "true",
     enableHttpLog: process.env.LOG_HTTP_REQUESTS === "true",
     manuscrapeClientVersionRequirement: ">=1.0.19",
     // sessions are sealed with a secret derived from NUXT_APP_SECRET (v0.6+)
@@ -149,7 +149,7 @@ export default defineNuxtConfig({
       tasks: true,
     },
     scheduledTasks: {
-      "*/5 * * * *": ["invitations:cleanup"],
+      "*/5 * * * *": ["invite-links:cleanup"],
     },
   },
 

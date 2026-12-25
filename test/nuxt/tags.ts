@@ -9,7 +9,7 @@ import {
   patchObservation,
   getObservations,
   getTagUsageCount,
-  inviteToProject,
+  addCollaboratorToProject,
   freshEmail,
 } from "./helpers";
 
@@ -46,11 +46,8 @@ describe("Observation tags", () => {
   test("collaborator can create tag", async () => {
     const collaboratorEmail = "collaborator-tags-0@codecollective.dk";
     await withTempProject(async (user, project, _obs, tokenA) => {
-      const inviteRes = await inviteToProject(tokenA, project.id, {
-        email: collaboratorEmail,
-      });
-      expect(inviteRes.status).toBe(201);
       await withTempUser(async (user2, tokenB) => {
+        await addCollaboratorToProject(tokenA, project.id, tokenB);
         // create new tag
         const newTag = {
           name: "hello123",
@@ -335,11 +332,7 @@ describe("Observation tags", () => {
       expect(foundTags.includes("hello"));
 
       await withTempUser(async (_userB, tokenB) => {
-        // invite new user to project
-        const res = await inviteToProject(tokenA, projectId, {
-          email: _userB.email,
-        });
-        expect(res.status).toBe(202);
+        await addCollaboratorToProject(tokenA, projectId, tokenB);
 
         // ensure user has access to project
         const meRes = await getMe(tokenB);

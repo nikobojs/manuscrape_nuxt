@@ -26,5 +26,9 @@ export default safeResponseHandler(async (event) => {
     });
   }
 
-  return { collaborators };
+  const pendingRequests = await getProjectAccessRequestsByProjectId(
+    projectId,
+  );
+
+  return { collaborators, pendingRequests };
 });

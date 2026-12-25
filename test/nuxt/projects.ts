@@ -11,7 +11,7 @@ import {
   defaultPassword,
   getObservations,
   patchProject,
-  inviteToProject,
+  addCollaboratorToProject,
   patchField,
   createDynamicField,
   deleteProject,
@@ -168,15 +168,14 @@ describe("Project management", () => {
     const collaboratorEmail =
       "update-settings-collaborator-0@codecollective.dk";
     await withTempProject(async (user, project, _obs, token) => {
-      // invite collaborator
-      const inviteRes = await inviteToProject(token, project.id, {
-        email: collaboratorEmail,
-      });
-      expect(inviteRes.status).toBe(201);
-
-      // sign up as collaborator
+      // sign up as collaborator and add them to the project
       await withTempUser(async (user2, tokenA) => {
-        expect(user2.projectAccess.length).toBe(1);
+        await addCollaboratorToProject(token, project.id, tokenA);
+
+        // ensure the collaborator has access to the project
+        const meRes0 = await getMe(tokenA);
+        const meJson0 = await meRes0.json();
+        expect(meJson0.projectAccess.length).toBe(1);
 
         // try patch project as collaborator
         const newName = "edited name 0";
@@ -449,11 +448,8 @@ describe("Project management", () => {
   test("collaborator cannot delete project", async () => {
     const collaboratorEmail = "collaborator-delete-0@codecollective.dk";
     await withTempProject(async (user, project, _obs, tokenA) => {
-      const inviteRes = await inviteToProject(tokenA, project.id, {
-        email: collaboratorEmail,
-      });
-      expect(inviteRes.status).toBe(201);
       await withTempUser(async (_user2, tokenB) => {
+        await addCollaboratorToProject(tokenA, project.id, tokenB);
         const res = await deleteProject(tokenB, project.id);
         expect(res.status).toBe(403);
 

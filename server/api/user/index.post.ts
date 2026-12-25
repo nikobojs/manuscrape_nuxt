@@ -46,29 +46,6 @@ export default safeResponseHandler(async (event) => {
     config.saltRounds,
   );
 
-  // get all pending invitations based on hashed email
-  // TODO: refactor crypto stuff
-  const invitations = await getAllProjectInvitationsByEmail(
-    parsed.email,
-    config.invitationSalt,
-  );
-  const invitationIds = invitations.map((i) => i.id);
-  const invitationProjectIds = Array.from(
-    new Set(invitations.map((i) => i.projectId)),
-  );
-
-  // accept invitations if any
-  if (invitations.length > 0) {
-    await createMultipleProjectAccess(
-      user.id,
-      parsed.email,
-      invitationProjectIds,
-      "INVITED",
-    );
-    // delete accepted invitations
-    await deleteProjectInvitations(invitationIds);
-  }
-
   // authorize user (creates session and gets token for tests)
   const authResult = await authorize(event, user, null);
 

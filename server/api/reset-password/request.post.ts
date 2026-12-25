@@ -2,6 +2,10 @@ import { captureException } from "@sentry/node";
 import { ResetPasswordRequestSchema } from "#shared/schemas/ResetPasswordRequest";
 
 export default safeResponseHandler(async (event) => {
+  rateLimit(event, "reset-password-request", {
+    limit: 60,
+    windowMs: 60 * 60_000,
+  });
   const config = useRuntimeConfig();
   // retrieve validated query with email
   let email = "";

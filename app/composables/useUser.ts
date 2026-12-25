@@ -26,7 +26,7 @@ export const useUser = async () => {
             .map((p: any) => {
               // We sort the fields to avoid hydration mismatch. Apparently you need to
               // think about that before nesting prisma queries too deep
-              p.project.fields = [...p.project.fields.sort(sortById)];
+              p.project.fields = [...(p.project.fields || []).sort(sortById)];
               return p.project;
             })
             .sort(sortById);

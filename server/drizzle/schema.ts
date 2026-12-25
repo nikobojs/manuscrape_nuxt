@@ -106,6 +106,9 @@ export const projects = pgTable("projects", {
   storageLimit: integer("storage_limit")
     .default(1_000_000_000) // 1 GB default
     .notNull(),
+  maximumAllowedCollaborators: integer("maximum_allowed_collaborators")
+    .default(5)
+    .notNull(),
 });
 
 export const projectAccesses = pgTable(
@@ -178,18 +181,36 @@ export const dynamicProjectFields = pgTable(
   ],
 );
 
-export const projectInvitations = pgTable("project_invitations", {
+export const projectInviteLinks = pgTable("project_invite_links", {
   id: serial("id").primaryKey(),
-  inviterId: integer("inviter_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
   projectId: integer("project_id")
     .notNull()
+    .unique()
     .references(() => projects.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(), // sha256 = 64 characters
+  creatorId: integer("creator_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
-  emailHash: varchar("email_hash", { length: 255 }).notNull(),
 });
+
+export const projectAccessRequests = pgTable(
+  "project_access_requests",
+  {
+    id: serial("id").primaryKey(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("project_access_request_unique").on(t.projectId, t.userId),
+  ],
+);
 
 export const observations = pgTable("observations", {
   id: serial("id").primaryKey(),
@@ -300,7 +321,8 @@ export const projectFieldsRelations = relations(projectFields, ({ one }) => ({
 export const usersRelations = relations(users, ({ many }) => ({
   ownedProjects: many(projects, { relationName: "author" }),
   projectAccesses: many(projectAccesses),
-  sentInvitations: many(projectInvitations, { relationName: "inviter" }),
+  createdInviteLinks: many(projectInviteLinks),
+  accessRequests: many(projectAccessRequests),
   projectExports: many(projectExports),
   createdTags: many(tags, { relationName: "UserCreatedTags" }),
 }));
@@ -312,7 +334,8 @@ export const projectsRelations = relations(projects, ({ many, one }) => ({
   observations: many(observations),
   tags: many(tags),
   contributors: many(projectAccesses),
-  invitations: many(projectInvitations),
+  inviteLinks: many(projectInviteLinks),
+  accessRequests: many(projectAccessRequests),
   projectExports: many(projectExports),
 }));
 
@@ -341,7 +364,8 @@ export const db = drizzle(pool, {
     projectAccesses,
     projectFields,
     dynamicProjectFields,
-    projectInvitations,
+    projectInviteLinks,
+    projectAccessRequests,
     observations,
     observationTags,
     tags,
