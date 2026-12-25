@@ -50,7 +50,7 @@ export const exportStatusEnum = pgEnum("export_status", [
 
 export const authSourceEnum = pgEnum("auth_source", ["SAML", "PASSWORD"]);
 
-export const resetPasswordToken = pgTable("ResetPasswordToken", {
+export const resetPasswordToken = pgTable("reset_password_tokens", {
   id: serial("id").primaryKey(),
   userId: integer("user_id")
     .references(() => users.id, {
@@ -69,7 +69,7 @@ export const resetPasswordToken = pgTable("ResetPasswordToken", {
   userAgent: text("user_agent").notNull(),
 });
 
-export const users = pgTable("User", {
+export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: varchar("email", { length: 255 }),
   password: varchar("password", { length: 255 }),
@@ -81,7 +81,7 @@ export const users = pgTable("User", {
   authSource: authSourceEnum("auth_source").notNull(),
 });
 
-export const projects = pgTable("Project", {
+export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
@@ -109,7 +109,7 @@ export const projects = pgTable("Project", {
 });
 
 export const projectAccesses = pgTable(
-  "ProjectAccess",
+  "project_access",
   {
     createdAt: timestamp("created_at").defaultNow().notNull(),
     role: projectRoleEnum("role").default("OWNER").notNull(),
@@ -125,7 +125,7 @@ export const projectAccesses = pgTable(
 );
 
 export const projectFields = pgTable(
-  "ProjectField",
+  "project_fields",
   {
     id: serial("id").primaryKey(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -154,7 +154,7 @@ export const projectFields = pgTable(
 );
 
 export const dynamicProjectFields = pgTable(
-  "DynamicProjectField",
+  "dynamic_project_fields",
   {
     id: serial("id").primaryKey(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -178,7 +178,7 @@ export const dynamicProjectFields = pgTable(
   ],
 );
 
-export const projectInvitations = pgTable("ProjectInvitation", {
+export const projectInvitations = pgTable("project_invitations", {
   id: serial("id").primaryKey(),
   inviterId: integer("inviter_id")
     .notNull()
@@ -191,7 +191,7 @@ export const projectInvitations = pgTable("ProjectInvitation", {
   emailHash: varchar("email_hash", { length: 255 }).notNull(),
 });
 
-export const observations = pgTable("Observation", {
+export const observations = pgTable("observations", {
   id: serial("id").primaryKey(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -209,7 +209,7 @@ export const observations = pgTable("Observation", {
 });
 
 export const observationTags = pgTable(
-  "ObservationTag",
+  "observation_tags",
   {
     observationId: integer("observation_id")
       .notNull()
@@ -226,7 +226,7 @@ export const observationTags = pgTable(
 );
 
 export const tags = pgTable(
-  "Tag",
+  "tags",
   {
     id: serial("id").primaryKey(),
     name: varchar("name", { length: 255 }).notNull(),
@@ -240,7 +240,7 @@ export const tags = pgTable(
   (t) => [uniqueIndex("tags_project_id_name_unique").on(t.projectId, t.name)],
 );
 
-export const fileUploads = pgTable("FileUpload", {
+export const fileUploads = pgTable("file_uploads", {
   id: serial("id").primaryKey(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isS3: boolean("is_s3").default(false).notNull(),
@@ -252,7 +252,7 @@ export const fileUploads = pgTable("FileUpload", {
     .references(() => observations.id, { onDelete: "cascade" }),
 });
 
-export const imageUploads = pgTable("ImageUpload", {
+export const imageUploads = pgTable("image_uploads", {
   id: serial("id").primaryKey(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   isS3: boolean("is_s3").default(false).notNull(),
@@ -267,7 +267,7 @@ export const imageUploads = pgTable("ImageUpload", {
     .references(() => observations.id, { onDelete: "cascade" }),
 });
 
-export const projectExports = pgTable("ProjectExport", {
+export const projectExports = pgTable("project_exports", {
   id: serial("id").primaryKey(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   startDate: timestamp("start_date").notNull(),
