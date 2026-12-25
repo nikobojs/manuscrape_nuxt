@@ -14,7 +14,7 @@
       </div>
       <div v-else class="w-full">
         <div
-          class="wrap-break-word max-w-full whitespace-break-spaces py-1.5 text-sm"
+          class="wrap-break-word max-w-full whitespace-break-spaces py-1.5 text-sm stale-placeholder"
         >
           {{ value }}
           <span v-if="required" class="text-red-500">*</span>

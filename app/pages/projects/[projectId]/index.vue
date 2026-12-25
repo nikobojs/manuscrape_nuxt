@@ -10,74 +10,127 @@
       <UButton
         variant="ghost"
         color="neutral"
+        square
         icon="i-mdi-information-outline"
         @click="openDescriptionModal = true"
-        class="h-6 w-6"
+        class="h-6 w-6 rounded-full flex justify-center items-center"
       />
     </div>
-    <div class="mt-6 grid grid-cols-7 gap-x-6">
-      <ObservationListWidget
-        :project="project"
-        :show-create-button="true"
-        @on-project-updated="
-          () => {
-            refreshObservations();
-          }
-        "
-      />
-      <div class="col-span-2">
-        <ProjectParametersWidget
-        :project="project"
-        :on-project-updated="
-          () => {
-            refreshUser();
-          }
-        "
-      />
-      </div>
-    </div>
-    <div class="mt-6">
-      <CollaboratorWidget v-if="isOwner" :project="project" />
-    </div>
-    <div
-      class="grid grid-cols-1 gap-6 mt-6"
-      v-if="isOwner || project.contributorsCanExport"
+
+    <UTabs
+      v-model="activeTab"
+      color="neutral"
+      variant="link"
+      :items="tabItems"
+      class="w-full mt-6"
+      :ui="{ content: 'pt-6', trigger: 'cursor-pointer' }"
     >
-      <div>
-        <ProjectExportWidget :project="project" />
-      </div>
-    </div>
-    <div class="grid grid-cols-1 gap-6 mt-6" v-if="isOwner">
-      <div class="col-span-1">
-        <ProjectDynamicFieldWidget :project="project" />
-      </div>
-    </div>
-    <div class="grid grid-cols-1 gap-6 mt-6" v-if="isOwner">
-      <div class="col-span-1">
-        <ProjectTagsWidget :project="project" />
-      </div>
-    </div>
-    
+      <template #observations>
+        <ProjectTabObservations :project="project" />
+      </template>
+      <template #data-description>
+        <ProjectTabDataDescription />
+      </template>
+      <template #project-parameters>
+        <ProjectTabProjectParameters
+          :project="project"
+          :is-owner="!!isOwner"
+          @on-project-updated="onProjectUpdated"
+        />
+      </template>
+      <template #collaboration>
+        <ProjectTabCollaboration :project="project" :is-owner="!!isOwner" />
+      </template>
+      <template #export>
+        <ProjectTabExport :project="project" :is-owner="!!isOwner" />
+      </template>
+      <template #settings>
+        <ProjectTabSettings
+          :project="project"
+          :is-owner="!!isOwner"
+          @on-project-updated="onProjectUpdated"
+        />
+      </template>
+    </UTabs>
+
     <ProjectDescriptionModal
       :open="openDescriptionModal"
       :project="project"
       :isOwner="!!isOwner"
-      @close="() => openDescriptionModal = false"
+      @close="() => (openDescriptionModal = false)"
       @save="saveDescription"
     />
   </UContainer>
 </template>
 
 <script lang="ts" setup>
+import type { TabsItem } from "@nuxt/ui";
 import ProjectDescriptionModal from "~/components/Project/DescriptionModal.vue";
 
 definePageMeta({ middleware: "auth" });
 
 const { ensureUserFetched, refreshUser } = await useAuth();
 await ensureUserFetched();
-const { params } = useRoute();
+const route = useRoute();
+const router = useRouter();
+const { params } = route;
 const { project, isOwner, patchProject } = await useProjects(params);
 const toast = useToast();
+const { isElectron } = useDevice();
+
+// tabs are reflected in the ?tab= query parameter, so that the active tab
+// survives refreshes and can be linked to. Query parameters cannot collide
+// with the file-based routes used by the electron client (e.g. /parameters).
+const tabItems: TabsItem[] = [
+  {
+    label: "Observation list",
+    slot: "observations",
+    value: "observations",
+  },
+  {
+    label: "Data description",
+    slot: "data-description",
+    value: "data-description",
+  },
+  {
+    label: "Parameters",
+    slot: "project-parameters",
+    value: "parameters",
+  },
+  {
+    label: "Collaboration",
+    slot: "collaboration",
+    value: "collaboration",
+  },
+  {
+    label: "Export",
+    slot: "export",
+    value: "export",
+  },
+  {
+    label: "Settings",
+    slot: "settings",
+    value: "settings",
+  },
+];
+
+const defaultTab = "observations";
+const activeTab = computed({
+  get: () => {
+    const tab = route.query.tab;
+    return typeof tab === "string" && tabItems.some((t) => t.value === tab)
+      ? tab
+      : defaultTab;
+  },
+  set: (tab: string) => router.replace({ query: { ...route.query, tab } }),
+});
+
+async function onProjectUpdated(_project: FullProject) {
+  await refreshUser();
+  if (isElectron.value && project.value?.id) {
+    window.electronAPI?.projectUpdated?.(project.value?.id);
+  }
+}
 
 const openDescriptionModal = ref(false);
 
@@ -90,12 +143,10 @@ if (!project.value) {
   });
   navigateTo("/");
 }
-const { refreshObservations } = await useObservations(project, undefined);
-const nuxtApp = useNuxtApp();
- 
+
 async function saveDescription(description: string) {
   if (!project.value?.id) return;
-  
+
   try {
     const response = await patchProject(project.value.id, { description });
     if (response.ok) {
@@ -117,11 +168,4 @@ async function saveDescription(description: string) {
     });
   }
 }
- 
-onMounted(() => {
-  const isSSr = nuxtApp.isHydrating && nuxtApp.payload.serverRendered;
-  if (!isSSr) {
-    refreshObservations();
-  }
-});
 </script>

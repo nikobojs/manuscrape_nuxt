@@ -2,7 +2,7 @@
   <UCard class="col-span-2 h-full">
     <template #header>
       <div class="h-4 flex justify-between relative">
-        <CardHeader>Tags in project</CardHeader>
+        <CardHeader>Tags</CardHeader>
         <div class="flex gap-3">
           <UButton
             class="-mt-2 -mb-2"
